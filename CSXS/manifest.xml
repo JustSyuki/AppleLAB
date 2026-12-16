@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.applelab.studio" ExtensionBundleVersion="1.0.0" ExtensionBundleName="AppleLAB">
+  <ExtensionList>
+    <Extension Id="com.applelab.studio.panel" Version="1.0.0"/>
+  </ExtensionList>
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="AEFT" Version="[22.0,99.9]"/>
+    </HostList>
+    <LocaleList>
+      <Locale Code="All"/>
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="11.0"/>
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList>
+    <Extension Id="com.applelab.studio.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./index.html</MainPath>
+   <ScriptPath>./jsx/host.jsx</ScriptPath>
+   <CEFCommandLine>
+     <Parameter>--allow-file-access-from-files</Parameter>
+     <Parameter>--enable-gpu-rasterization</Parameter>
+     <Parameter>--enable-smooth-scrolling</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+   <AutoVisible>true</AutoVisible>
+ </Lifecycle>
+ <UI>
+   <Type>Panel</Type>
+          <Menu>AppleLAB</Menu>
+   <Geometry>
+            <Size><Width>420</Width><Height>760</Height></Size>
+     <MinSize><Width>320</Width><Height>480</Height></MinSize>
+   </Geometry>
+ </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>
