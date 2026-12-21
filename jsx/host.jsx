@@ -38,7 +38,11 @@ var ALAB = (function () {
     return done(out);
   }
 
-  function fx(l, match, name) { var e = l.property('ADBE Effect Parade').addProperty(match); if (name) e.name = name; return e; }
+  function fx(l, match, name) {
+    /* remplace un effet AppleLAB de même nom : ré-appliquer un style ne l'empile pas */
+    if (name) { var old = findFx(l, name); if (old) { try { old.remove(); } catch (e) { } } }
+    var e = l.property('ADBE Effect Parade').addProperty(match); if (name) e.name = name; return e;
+  }
   function findFx(l, name) {
     var p = l.property('ADBE Effect Parade');
     for (var i = 1; i <= p.numProperties; i++) if (p.property(i).name === name) return p.property(i);
@@ -115,7 +119,8 @@ var ALAB = (function () {
       else animProps(p, out);
     }
   }
-  /* propriétés ciblées : sélection, sinon toutes les propriétés animées de Transformation */
+  /* propriétés ciblées : sélection, sinon toutes les propriétés animées du calque
+     (transformation, effets, masques, texte, formes) */
   function targets(c) {
     var L = c.selectedLayers, out = [];
     for (var i = 0; i < L.length; i++) {
@@ -124,7 +129,12 @@ var ALAB = (function () {
         var p = sp[j];
         if (p.propertyType === PropertyType.PROPERTY && p.numKeys > 1) { out.push(p); got = true; }
       }
-      if (!got) animProps(L[i].property('ADBE Transform Group'), out);
+      if (!got) {
+        var groups = ['ADBE Transform Group', 'ADBE Effect Parade', 'ADBE Mask Parade', 'ADBE Text Properties', 'ADBE Root Vectors Group'];
+        for (var g = 0; g < groups.length; g++) {
+          try { var grp = L[i].property(groups[g]); if (grp) animProps(grp, out); } catch (e) { }
+        }
+      }
     }
     return out;
   }
@@ -216,6 +226,11 @@ var ALAB = (function () {
  if (!isText(l)) continue;
  var tp = l.property('ADBE Text Properties'), fs = 72;
  try { fs = tp.property('ADBE Text Document').value.fontSize; } catch (e) { }
+        /* un seul jeu d'animateurs AppleLAB par calque : ré-appliquer remplace le précédent */
+        try {
+          var oldA = tp.property('ADBE Text Animators');
+          for (var oi = oldA.numProperties; oi >= 1; oi--) if (String(oldA.property(oi).name).indexOf('AppleLAB') === 0) oldA.property(oi).remove();
+        } catch (e) { }
         if (o.threeD) { try { l.threeDPerChar = true; } catch (e) { } }
         try {
    var mo = tp.property('ADBE Text More Options');
@@ -408,9 +423,9 @@ var ALAB = (function () {
         if (l.name.indexOf('AppleLAB Glass') !== 0 || !findFx(l, 'Frost')) continue;
  var v = glassValues(o, H);
         for (var s = 0; s < GLASS_SLIDERS.length; s++) {
-          if (GLASS_SLIDERS[s][1] === 'w' || GLASS_SLIDERS[s][1] === 'h') continue; // garde la taille posée
+          if (o.wrap && (GLASS_SLIDERS[s][1] === 'w' || GLASS_SLIDERS[s][1] === 'h')) continue; // verre enveloppé : garde la taille du calque
           setP(findFx(l, GLASS_SLIDERS[s][0]), 1, v[GLASS_SLIDERS[s][1]]);
- }
+        }
         var cc = findFx(l, 'Tint Color'); if (cc) setP(cc, 1, rgba(o.color || [1, 1, 1]));
         n++;
       }
@@ -462,7 +477,9 @@ var ALAB = (function () {
        td.applyStroke = true; td.strokeColor = [A[0], A[1], A[2]]; td.strokeWidth = 1 + 8 * k; td.applyFill = false;
        sp.setValue(td);
      } else if (isShape(l)) {
-       var root = l.property('ADBE Root Vectors Group'); root.addProperty('ADBE Vector Graphic - Stroke');
+       var root = l.property('ADBE Root Vectors Group');
+       for (var ri = root.numProperties; ri >= 1; ri--) if (root.property(ri).name === 'AL Outline') root.property(ri).remove();
+       root.addProperty('ADBE Vector Graphic - Stroke');
        var stk = root.property(root.numProperties); stk.name = 'AL Outline';
        stk.property('ADBE Vector Stroke Color').setValue(rgba(A)); stk.property('ADBE Vector Stroke Width').setValue((2 + 10 * k) * s);
      } else continue;
@@ -521,11 +538,15 @@ var ALAB = (function () {
       e.property(1).setValue(list[i][1]);
     }
   }
+  function clearShakeExpr(p) { try { if (p && p.expression && p.expression.indexOf('// AppleLAB · Shake') === 0) p.expression = ''; } catch (e) { } }
   function applyShake(o) {
     return undo('Shake', function (c) {
       var t0 = c.time;
       if (o.target === 'adjust') {
-        var a = c.layers.addSolid([1, 1, 1], 'AppleLAB Shake · ' + o.name, c.width, c.height, c.pixelAspect, c.duration);
+        var aname = 'AppleLAB Shake · ' + o.name;
+        /* remplace le calque d'effets du même shake au lieu de l'empiler */
+        for (var li = c.numLayers; li >= 1; li--) { var old = c.layer(li); if (old.name === aname && String(old.comment) === 'AppleLAB') old.remove(); }
+        var a = c.layers.addSolid([1, 1, 1], aname, c.width, c.height, c.pixelAspect, c.duration);
         a.adjustmentLayer = true; a.label = 14; a.comment = 'AppleLAB';
         if (c.selectedLayers.length) { try { a.moveBefore(c.selectedLayers[0]); } catch (e) { } }
         shakeSliders(a, o);
@@ -544,14 +565,19 @@ var ALAB = (function () {
       if (!L.length) return { error: 'Sélectionne un calque (ou choisis « Calque d’effets »).' };
       for (var i = 0; i < L.length; i++) {
         var l = L[i], T = l.transform;
- shakeSliders(l, o);
- if (o.type === 'pulse') { T.scale.expression = shakeExpr('pulse', t0, o.decay, 'scale'); continue; }
+        shakeSliders(l, o);
+        /* le flou de mouvement s'applique à tous les types, y compris pulse */
+        if (o.mblur) { try { l.motionBlur = true; c.motionBlur = true; } catch (e) { } }
+        /* efface les anciennes expressions de shake pour éviter que deux shakes se cumulent */
+        try { clearShakeExpr(T.position); } catch (e) { }
+        try { if (T.position.dimensionsSeparated) { clearShakeExpr(T.xPosition); clearShakeExpr(T.yPosition); } } catch (e) { }
+        try { clearShakeExpr(T.rotation); clearShakeExpr(T.scale); } catch (e) { }
+        if (o.type === 'pulse') { T.scale.expression = shakeExpr('pulse', t0, o.decay, 'scale'); continue; }
         if (T.position.dimensionsSeparated) {
           T.xPosition.expression = '// AppleLAB · Shake\nvar A=effect("AL Shake Amp")(1)*thisComp.height/1080,F=effect("AL Shake Freq")(1);wiggle(F,A,2,0.5);';
           T.yPosition.expression = T.xPosition.expression;
         } else T.position.expression = shakeExpr(o.type, t0, o.decay, 'pos');
- if (o.rot > 0) T.rotation.expression = shakeExpr(o.type, t0, o.decay, 'rot');
-        if (o.mblur) { try { l.motionBlur = true; c.motionBlur = true; } catch (e) { } }
+        if (o.rot > 0) T.rotation.expression = shakeExpr(o.type, t0, o.decay, 'rot');
       }
       return { layers: L.length };
     });
@@ -566,14 +592,19 @@ var ALAB = (function () {
       var L = c.selectedLayers, n = 0;
       if (!L.length) return { error: 'Sélectionne un calque ou une propriété.' };
       for (var i = 0; i < L.length; i++) {
-        var l = L[i], sp = l.selectedProperties, used = false;
- for (var j = 0; j < sp.length; j++) {
-   var p = sp[j];
-          if (p.propertyType === PropertyType.PROPERTY && p.canSetExpression) { p.expression = o.code; n++; used = true; }
- }
-        if (used) continue;
+        var l = L[i];
+        /* cible « propriété sélectionnée » seulement : sinon on écrit sur la propriété demandée
+           (Position, Échelle…), même si une autre propriété est sélectionnée dans la timeline */
+        if (o.target === 'any') {
+          var sp = l.selectedProperties;
+          for (var j = 0; j < sp.length; j++) {
+            var p = sp[j];
+            if (p.propertyType === PropertyType.PROPERTY && p.canSetExpression) { p.expression = o.code; n++; }
+          }
+          continue;
+        }
         var t = null;
- if (o.target === 'text') { if (isText(l)) t = l.property('ADBE Text Properties').property('ADBE Text Document'); }
+        if (o.target === 'text') { if (isText(l)) t = l.property('ADBE Text Properties').property('ADBE Text Document'); }
         else if (TARGET[o.target]) t = l.property('ADBE Transform Group').property(TARGET[o.target]);
         if (t) { t.expression = o.code; n++; }
       }
@@ -606,6 +637,9 @@ var ALAB = (function () {
    try { clearExpr(l.property('ADBE Text Properties'), cnt); } catch (x) { }
  }
         clearExpr(l.property('ADBE Transform Group'), cnt);
+        try { clearExpr(l.property('ADBE Mask Parade'), cnt); } catch (x) { }
+        try { clearExpr(l.property('ADBE Root Vectors Group'), cnt); } catch (x) { }
+        for (var e2 = 1; e2 <= par.numProperties; e2++) { try { clearExpr(par.property(e2), cnt); } catch (x) { } }
       }
       return { removed: cnt.n };
     });

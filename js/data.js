@@ -183,7 +183,7 @@
       code: '// AppleLAB · Inertial Bounce\nvar amp={{amp}},freq={{freq}},decay={{decay}};\n' + VEC + KEYN + 'var r=value;\nif(n>0){var t=time-key(n).time,v=velocityAtTime(key(n).time-thisComp.frameDuration/10);r=A(value,M(v,amp*Math.sin(freq*t*2*Math.PI)/Math.exp(decay*t)));}\nr;' },
     { id: 'loop', name: 'Loop', tag: 'Boucle', target: 'any', desc: 'Boucle les images clés avant et après.',
       params: [{ k: 'type', l: 'Type', type: 'choice', options: [['cycle', 'Cycle'], ['pingpong', 'Ping‑pong'], ['offset', 'Offset'], ['continue', 'Continue']], v: 'cycle' }],
-      code: '// AppleLAB · Loop\nvar r=value;if(numKeys>1){r=time<key(1).time?loopIn("{{type}}"):loopOut("{{type}}");}\nr;' },
+      code: '// AppleLAB · Loop\nvar ty="{{type}}",r=value;if(numKeys>1){r=time<key(1).time?(ty=="continue"?value:loopIn(ty)):loopOut(ty);}\nr;' },
     { id: 'wiggle', name: 'Smooth Wiggle', tag: 'Organique', target: 'any', desc: 'Wiggle doux à plusieurs octaves.',
       params: [{ k: 'freq', l: 'Fréquence', min: 0.1, max: 10, step: 0.1, v: 1.5 }, { k: 'amp', l: 'Amplitude', min: 0, max: 200, step: 1, v: 25 }],
       code: '// AppleLAB · Smooth Wiggle\nwiggle({{freq}},{{amp}},3,0.5);' },

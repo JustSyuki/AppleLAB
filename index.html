@@ -81,7 +81,7 @@
 <!-- Barre d'action flottante -->
 <div class="actionbar glass-pill" id="actionbar" data-glass>
   <div class="ab-info"><span class="ab-title" id="abTitle">—</span><span class="ab-sub" id="abSub">—</span></div>
-  <button class="apply" id="applyBtn" data-tip="Appliquer · ⌘ Entrée"><svg><use href="#i-bolt"/></svg><span id="applyLabel">Appliquer</span></button>
+  <button class="apply" id="applyBtn" data-tip="Appliquer · ⌘ Entrée"><svg aria-hidden="true"><use href="#i-bolt"/></svg><span id="applyLabel">Appliquer</span></button>
 </div>
 
 <!-- Menu flottant (dock) -->
@@ -90,8 +90,8 @@
 </nav>
 
 <!-- Couches -->
-<div class="toast-wrap" id="toasts"></div>
-<div class="tip" id="tip"></div>
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+<div class="tip" id="tip" role="tooltip"></div>
 
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
