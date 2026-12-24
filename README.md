@@ -49,3 +49,25 @@ Chaque action est une seule étape d'annulation (⌘Z).
 
 1–8 : sections · ← → : section précédente/suivante · ⌘ + Entrée : appliquer · Espace : lecture/pause
 / : rechercher · Maj + glisser : réglage fin · Double-clic : valeur par défaut · Alt + molette : pas à pas
+
+## À propos
+
+**AppleLAB 1.0** — extension CEP (bundle `com.applelab.studio`) pour After Effects 2022 et plus, qui réunit dans un panneau en verre liquide une boîte à outils d'animation : easing, texte, transitions, Liquid Glass, styles, shakes, expressions et réglages. Tout ce que « Appliquer » crée reste **100 % natif After Effects** (images clés, animateurs de texte, effets, formes, expressions) : les compositions s'ouvrent chez n'importe qui, même sans AppleLAB. Hors After Effects, le panneau s'ouvre en mode démo dans un navigateur Chromium.
+
+- Dépôt : <https://github.com/JustSyuki/AppleLAB>
+- Débogage : `http://localhost:8100` quand le panneau est ouvert.
+
+## Crédits
+
+- **Conception, design et développement** : Alexandre Raposo Fernandes (JustSyuki), 2026.
+- **Aucune ressource tierce** n'est embarquée : pas de plug-in, de police, de bibliothèque JavaScript ou d'image externe ; l'interface est en HTML, CSS et JavaScript natifs.
+- Les presets d'animation (easing, rebonds, styles) sont des recettes originales écrites pour AppleLAB.
+
+## Mentions
+
+- Adobe, After Effects, ExtendScript et CEP sont des marques d'Adobe Inc. AppleLAB est un projet indépendant, non affilié à Adobe ni à aucun éditeur de plug-ins.
+- La réfraction du verre utilise `backdrop-filter: url()` dans le navigateur Chromium du panneau CEP ; hors de ce moteur, le rendu du verre reste simplifié.
+
+## Licence
+
+Licence **MIT** — © 2026 Alexandre Raposo Fernandes (JustSyuki). Voir [LICENSE](LICENSE).
